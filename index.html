@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StockList | Controle de estoque</title>
+  <meta name="description" content="Controle de estoque para pequenos negócios: entradas, saídas, estoque mínimo e alertas de produtos acabando.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca"><span class="logo" aria-hidden="true">▦</span><div><h1>StockList</h1><p id="negocio">Controle de estoque</p></div></div>
+    <div class="topo__acoes">
+      <button class="btn claro" id="exportar">⬇ Exportar CSV</button>
+      <button class="btn verde" data-mov="entrada">↓ Entrada</button>
+      <button class="btn vermelho" data-mov="saida">↑ Saída</button>
+      <button class="btn" id="novo">+ Produto</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="kpis" id="kpis" aria-label="Resumo"></section>
+
+    <section class="alertas" id="alertas" aria-live="polite"></section>
+
+    <div class="colunas">
+      <section class="painel">
+        <div class="painel__topo">
+          <h2>Produtos</h2>
+          <div class="filtros">
+            <label class="sr" for="busca">Buscar</label>
+            <input type="search" id="busca" placeholder="Buscar nome ou código">
+            <label class="sr" for="f-cat">Categoria</label>
+            <select id="f-cat"></select>
+            <div class="seg" role="group" aria-label="Situação">
+              <button data-sit="todos" aria-pressed="true">Todos</button>
+              <button data-sit="baixo" aria-pressed="false">Baixo</button>
+              <button data-sit="zerado" aria-pressed="false">Zerado</button>
+            </div>
+          </div>
+        </div>
+        <div class="tabela-wrap">
+          <table class="tabela">
+            <thead><tr>
+              <th><button data-ord="nome">Produto</button></th>
+              <th class="num"><button data-ord="qtd">Estoque</button></th>
+              <th class="col-min num">Mínimo</th>
+              <th class="col-preco num"><button data-ord="valor">Valor em estoque</button></th>
+              <th class="acoes-col"><span class="sr">Ações</span></th>
+            </tr></thead>
+            <tbody id="lista"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="painel historico">
+        <h2>Últimas movimentações</h2>
+        <ol class="movs" id="movs"></ol>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="dlg-prod" aria-labelledby="dp-titulo">
+    <form method="dialog" class="form" id="form-prod">
+      <div class="form__topo"><h2 id="dp-titulo">Novo produto</h2><button class="fechar" value="cancelar" formnovalidate aria-label="Fechar">×</button></div>
+      <div class="grade">
+        <label class="largo">Nome*<input id="p-nome" required maxlength="60"></label>
+        <label>Código / SKU<input id="p-cod" maxlength="20"></label>
+        <label>Categoria<input id="p-cat" maxlength="30" list="cats"></label>
+        <label>Unidade<select id="p-un"><option>un</option><option>cx</option><option>kg</option><option>g</option><option>L</option><option>ml</option><option>pct</option><option>m</option></select></label>
+        <label>Estoque mínimo*<input type="number" id="p-min" required min="0" step="any" value="5"></label>
+        <label>Custo (R$)<input type="number" id="p-custo" min="0" step="0.01"></label>
+        <label>Preço de venda (R$)<input type="number" id="p-preco" min="0" step="0.01"></label>
+        <label id="p-ini-label">Quantidade inicial<input type="number" id="p-ini" min="0" step="any" value="0"></label>
+        <label>Fornecedor<input id="p-forn" maxlength="40"></label>
+      </div>
+      <datalist id="cats"></datalist>
+      <div class="form__rodape">
+        <button type="button" class="btn perigo" id="excluir-prod" hidden>Excluir</button><span></span>
+        <button class="btn claro" value="cancelar" formnovalidate>Cancelar</button><button class="btn" value="salvar">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-mov" aria-labelledby="dm-titulo">
+    <form method="dialog" class="form" id="form-mov">
+      <div class="form__topo"><h2 id="dm-titulo">Movimentação</h2><button class="fechar" value="cancelar" formnovalidate aria-label="Fechar">×</button></div>
+      <div class="tipo-mov" role="radiogroup" aria-label="Tipo">
+        <label><input type="radio" name="tipo" value="entrada"><span>↓ Entrada<small>compra, reposição</small></span></label>
+        <label><input type="radio" name="tipo" value="saida"><span>↑ Saída<small>venda, uso, perda</small></span></label>
+      </div>
+      <label>Produto*<select id="m-prod" required></select></label>
+      <p class="info-prod" id="m-info"></p>
+      <div class="grade">
+        <label>Quantidade*<input type="number" id="m-qtd" required min="0.01" step="any"></label>
+        <label>Motivo<select id="m-motivo"></select></label>
+      </div>
+      <label>Observação<input id="m-obs" maxlength="80" placeholder="Ex.: NF 1234, cliente Maria"></label>
+      <p class="aviso" id="m-aviso"></p>
+      <div class="form__rodape"><span></span><span></span>
+        <button class="btn claro" value="cancelar" formnovalidate>Cancelar</button><button class="btn" value="salvar" id="m-salvar">Registrar</button>
+      </div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script src="js/script.js"></script>
+</body>
+</html>
